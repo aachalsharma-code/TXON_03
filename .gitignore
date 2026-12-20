@@ -1,0 +1,18 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Local API config (never commit real keys)
+js/config.js
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & build
+node_modules/
+dist/
+.vercel/

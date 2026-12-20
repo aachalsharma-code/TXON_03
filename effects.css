@@ -1,0 +1,239 @@
+/* ==========================================================================
+   SkyCast – Dynamic Photographic Backgrounds & Atmospheric Motion Effects
+   ========================================================================== */
+
+.bg-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #091322;
+  pointer-events: none;
+}
+
+.bg-photo {
+  position: absolute;
+  inset: -2%;
+  width: 104%;
+  height: 104%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), transform 8s ease-out, filter 1s ease;
+  will-change: opacity, transform;
+}
+
+.bg-photo.is-active {
+  opacity: 1;
+  transform: scale(1.01);
+  animation: slowDrift 28s ease-in-out infinite alternate;
+}
+
+/* Readability Gradient Scrim per Condition */
+.bg-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(2, 6, 23, 0.14) 0%, rgba(2, 6, 23, 0.42) 60%, rgba(2, 6, 23, 0.68) 100%),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.34) 0%, rgba(2, 6, 23, 0.16) 40%, rgba(2, 6, 23, 0.56) 100%);
+  transition: background 1s ease;
+}
+
+body[data-weather="sunny"] .bg-vignette {
+  background:
+    radial-gradient(circle at 80% 10%, rgba(251, 191, 36, 0.14) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(7, 21, 44, 0.34) 0%, rgba(8, 22, 46, 0.2) 45%, rgba(6, 16, 34, 0.56) 100%);
+}
+
+body[data-weather="snowy"] .bg-vignette {
+  background:
+    linear-gradient(180deg, rgba(10, 22, 40, 0.42) 0%, rgba(12, 26, 48, 0.32) 45%, rgba(8, 18, 34, 0.62) 100%);
+}
+
+body[data-weather="foggy"] .bg-vignette {
+  background:
+    linear-gradient(180deg, rgba(12, 22, 30, 0.44) 0%, rgba(15, 25, 34, 0.3) 50%, rgba(8, 16, 24, 0.62) 100%);
+}
+
+body[data-weather="thunderstorm"] .bg-vignette {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(88, 66, 148, 0.18) 0%, rgba(5, 8, 20, 0.6) 65%),
+    linear-gradient(180deg, rgba(4, 6, 18, 0.48) 0%, rgba(5, 8, 22, 0.34) 45%, rgba(3, 5, 14, 0.72) 100%);
+}
+
+body[data-weather="night"] .bg-vignette,
+body[data-time="night"] .bg-vignette {
+  background:
+    radial-gradient(circle at 75% 16%, rgba(129, 140, 248, 0.16) 0%, transparent 46%),
+    linear-gradient(180deg, rgba(3, 6, 18, 0.46) 0%, rgba(4, 8, 22, 0.3) 45%, rgba(2, 5, 14, 0.72) 100%);
+}
+
+/* Soft Drifting Cloud Layer (Cloudy, Rainy, Thunderstorm) */
+.bg-clouds {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 1s ease;
+  background:
+    radial-gradient(ellipse 60% 24% at 20% 22%, rgba(226, 232, 240, 0.16), transparent 72%),
+    radial-gradient(ellipse 52% 22% at 75% 18%, rgba(203, 213, 225, 0.12), transparent 70%),
+    radial-gradient(ellipse 70% 28% at 50% 34%, rgba(148, 163, 184, 0.1), transparent 72%);
+  background-size: 160% 100%;
+}
+
+body[data-weather="cloudy"] .bg-clouds,
+body[data-weather="rainy"] .bg-clouds,
+body[data-weather="thunderstorm"] .bg-clouds {
+  opacity: 0.9;
+  animation: cloudsDrift 42s linear infinite;
+}
+
+/* Atmospheric Mist Bands (Foggy & Cloudy) */
+.bg-mist {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+  background:
+    linear-gradient(180deg, transparent 35%, rgba(226, 232, 240, 0.16) 65%, rgba(203, 213, 225, 0.22) 100%);
+  filter: blur(28px);
+}
+
+body[data-weather="foggy"] .bg-mist {
+  opacity: 1;
+  animation: mistBreath 18s ease-in-out infinite alternate;
+}
+
+/* Gentle Sunlight Glow (Sunny Days Only) */
+.bg-sun-glow {
+  position: absolute;
+  top: -18%;
+  right: -12%;
+  width: 65vw;
+  height: 65vw;
+  max-width: 760px;
+  max-height: 760px;
+  border-radius: 50%;
+  z-index: 2;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.28) 0%, rgba(251, 191, 36, 0.11) 36%, transparent 70%);
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+body[data-weather="sunny"][data-time="day"] .bg-sun-glow {
+  opacity: 1;
+  animation: sunPulse 9s ease-in-out infinite alternate;
+}
+
+/* Subtle Distant Lightning Flash (Thunderstorm Only) */
+.bg-lightning {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(circle at 60% 22%, rgba(224, 231, 255, 0.55), rgba(167, 139, 250, 0.12) 45%, transparent 72%);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.bg-lightning.is-flash {
+  opacity: 0.72;
+}
+
+/* Canvas Overlay for Rain, Snow, Stars */
+.weather-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+}
+
+/* Skeleton Shimmer */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+  animation: shimmerSlide 1.5s ease-in-out infinite;
+}
+
+/* Keyframes */
+@keyframes slowDrift {
+  0% { transform: scale(1.02) translate3d(0, 0, 0); }
+  100% { transform: scale(1.07) translate3d(-1.2%, -0.8%, 0); }
+}
+
+@keyframes cloudsDrift {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 160% 0%; }
+}
+
+@keyframes mistBreath {
+  0% { opacity: 0.65; transform: translateX(-3%); }
+  100% { opacity: 1; transform: translateX(3%); }
+}
+
+@keyframes sunPulse {
+  0% { transform: scale(0.95); opacity: 0.78; }
+  100% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes shimmerSlide {
+  100% { transform: translateX(100%); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalRise {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .bg-photo.is-active,
+  .bg-clouds,
+  .bg-mist,
+  .bg-sun-glow,
+  .shimmer::after {
+    animation: none !important;
+  }
+
+  .bg-photo,
+  .glass-panel {
+    transition-duration: 0.15s !important;
+  }
+}

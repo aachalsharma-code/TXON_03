@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyCast – Your Weather, Beautifully Forecasted</title>
+  <meta name="description" content="SkyCast is a cinematic, real-time weather dashboard with dynamic photographic weather backgrounds, live hourly charts, 5-day forecasts, air quality, and city comparisons." />
+  <meta name="theme-color" content="#0b1526" />
+
+  <!-- Preconnect Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Favicon (inline SVG) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2360a5fa'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%230b1628'/%3E%3Ccircle cx='39' cy='24' r='11' fill='url(%23g)'/%3E%3Cpath d='M18 44h26a9 9 0 0 0 .9-17.9A12 12 0 0 0 22 29a7.5 7.5 0 0 0-4 15Z' fill='%23f8fafc' opacity='0.96'/%3E%3C/svg%3E" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <link rel="stylesheet" href="css/effects.css?v=2" />
+
+  <!-- Chart.js (pinned CDN) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body data-weather="cloudy" data-time="day">
+  <!-- Dual Photographic Background Layers for Seamless Cross-Fade -->
+  <div class="bg-stage" aria-hidden="true">
+    <div id="bgLayerA" class="bg-photo is-active"></div>
+    <div id="bgLayerB" class="bg-photo"></div>
+    <div id="bgVignette" class="bg-vignette"></div>
+    <div id="bgClouds" class="bg-clouds"></div>
+    <div id="bgMist" class="bg-mist"></div>
+    <div id="bgSunGlow" class="bg-sun-glow"></div>
+    <div id="bgLightning" class="bg-lightning"></div>
+    <canvas id="weatherCanvas" class="weather-canvas"></canvas>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div class="app-shell">
+    <!-- Top Glass Navigation Bar -->
+    <header class="top-nav glass-panel">
+      <div class="brand-group">
+        <a href="#top" class="brand" id="brandHome" aria-label="SkyCast Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none">
+              <defs>
+                <linearGradient id="brandSunGrad" x1="16" y1="6" x2="34" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fde68a" />
+                  <stop offset="1" stop-color="#f59e0b" />
+                </linearGradient>
+                <linearGradient id="brandCloudGrad" x1="6" y1="18" x2="32" y2="33" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#ffffff" />
+                  <stop offset="1" stop-color="#dbeafe" />
+                </linearGradient>
+              </defs>
+              <circle cx="25" cy="14" r="7.5" fill="url(#brandSunGrad)" />
+              <path d="M11.5 31h16.2a6.3 6.3 0 0 0 .8-12.55 8.5 8.5 0 0 0-16.1-1.9A5.8 5.8 0 0 0 11.5 31Z" fill="url(#brandCloudGrad)" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">SkyCast</span>
+            <span class="brand-tagline">Your Weather, Beautifully Forecasted</span>
+          </span>
+        </a>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="search-wrapper" id="searchWrapper">
+        <form id="searchForm" class="search-form" autocomplete="off" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+          </svg>
+          <input
+            type="text"
+            id="citySearchInput"
+            class="search-input"
+            placeholder="Search any city worldwide..."
+            aria-label="Search city"
+            aria-autocomplete="list"
+            aria-controls="searchDropdown"
+            aria-expanded="false"
+          />
+          <button type="button" id="clearSearchBtn" class="search-clear" aria-label="Clear search" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+            </svg>
+          </button>
+          <button type="submit" class="search-submit" aria-label="Search weather">
+            Search
+          </button>
+        </form>
+
+        <!-- Search Autocomplete + Recent/Popular Dropdown -->
+        <div id="searchDropdown" class="search-dropdown glass-panel-strong" role="listbox" hidden></div>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="nav-actions">
+        <button type="button" id="locateBtn" class="icon-btn" title="Use current location" aria-label="Use current location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke-linecap="round" />
+            <circle cx="12" cy="12" r="7" opacity="0.65" />
+          </svg>
+          <span class="btn-label">Locate</span>
+        </button>
+
+        <button type="button" id="compareBtn" class="icon-btn" title="Compare cities" aria-label="Compare cities">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="4" width="7" height="16" rx="2" />
+            <rect x="14" y="8" width="7" height="12" rx="2" />
+          </svg>
+          <span class="btn-label">Compare</span>
+          <span id="compareCountBadge" class="badge-count" hidden>0</span>
+        </button>
+
+        <button type="button" id="themeToggleBtn" class="icon-btn" title="Theme mode: Auto (matches local daylight)" aria-label="Toggle day or night theme">
+          <span id="themeIconSlot" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" id="refreshBtn" class="icon-btn" title="Refresh live weather" aria-label="Refresh live weather">
+          <svg class="refresh-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M20 3.5v5h-5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <div class="unit-toggle" role="group" aria-label="Temperature unit">
+          <button type="button" class="unit-btn is-active" data-unit="C" aria-pressed="true">°C</button>
+          <button type="button" class="unit-btn" data-unit="F" aria-pressed="false">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Quick City Shortcuts (Favorites, Recent & Popular) -->
+    <section class="shortcuts-bar" aria-label="Quick city shortcuts">
+      <div class="shortcuts-group" id="quickCitiesRow"></div>
+    </section>
+
+    <!-- Error Banner (Shown only when a fetch fails) -->
+    <div id="errorBanner" class="error-banner glass-panel" role="alert" hidden>
+      <div class="error-banner-content">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="error-icon">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v5M12 16h.01" stroke-linecap="round" />
+        </svg>
+        <div>
+          <strong id="errorTitle">Unable to load weather data</strong>
+          <p id="errorMessage">Please check the city name or your internet connection.</p>
+        </div>
+      </div>
+      <div class="error-actions">
+        <button type="button" id="retryBtn" class="pill-btn pill-btn-primary">Retry</button>
+        <button type="button" id="dismissErrorBtn" class="pill-btn">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="loadingSkeleton" class="skeleton-layout" aria-busy="true" aria-label="Loading live forecast" hidden>
+      <div class="skeleton-hero glass-panel shimmer"></div>
+      <div class="skeleton-grid">
+        <div class="skeleton-card glass-panel shimmer"></div>
+        <div class="skeleton-card glass-panel shimmer"></div>
+        <div class="skeleton-card glass-panel shimmer"></div>
+        <div class="skeleton-card glass-panel shimmer"></div>
+      </div>
+      <div class="skeleton-wide glass-panel shimmer"></div>
+    </div>
+
+    <!-- Main Dashboard Content -->
+    <main id="dashboardContent" class="dashboard">
+      <!-- Hero Row: Current Conditions + Sunrise/Sunset Solar Card -->
+      <section class="hero-grid" aria-label="Current weather overview">
+        <article class="hero-card glass-panel" id="heroCard"></article>
+        <aside class="sun-card glass-panel" id="sunCard" aria-label="Sunrise and sunset schedule"></aside>
+      </section>
+
+      <!-- 8-Card Atmospheric Details Grid -->
+      <section class="section-block" aria-labelledby="detailsHeading">
+        <div class="section-header">
+          <div>
+            <h2 id="detailsHeading" class="section-title">Atmospheric Details</h2>
+            <p class="section-subtitle">Real-time readings and air quality metrics</p>
+          </div>
+          <span id="lastUpdatedChip" class="meta-chip"></span>
+        </div>
+        <div class="metrics-grid" id="metricsGrid"></div>
+      </section>
+
+      <!-- Hourly Forecast + Interactive Chart -->
+      <section class="section-block glass-panel section-card" aria-labelledby="hourlyHeading">
+        <div class="section-header section-header-inline">
+          <div>
+            <h2 id="hourlyHeading" class="section-title">Hourly Forecast</h2>
+            <p class="section-subtitle">Next 24 hours · Interactive curve &amp; conditions</p>
+          </div>
+          <div class="chart-tabs" role="tablist" aria-label="Chart metric selector">
+            <button type="button" class="chart-tab is-active" data-chart-mode="temp" role="tab" aria-selected="true">Temperature</button>
+            <button type="button" class="chart-tab" data-chart-mode="rain" role="tab" aria-selected="false">Rain %</button>
+            <button type="button" class="chart-tab" data-chart-mode="wind" role="tab" aria-selected="false">Wind</button>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="hourlyChart" aria-label="Hourly weather chart"></canvas>
+        </div>
+
+        <div class="hourly-strip" id="hourlyStrip" role="list" aria-label="Hourly forecast timeline"></div>
+      </section>
+
+      <!-- Lower Split: 5-Day Forecast + Activity Suggestions -->
+      <div class="lower-grid">
+        <section class="glass-panel section-card" aria-labelledby="dailyHeading">
+          <div class="section-header">
+            <div>
+              <h2 id="dailyHeading" class="section-title">5-Day Forecast</h2>
+              <p class="section-subtitle">Click any day for hourly &amp; detailed breakdown</p>
+            </div>
+          </div>
+          <div class="daily-list" id="dailyList"></div>
+        </section>
+
+        <section class="glass-panel section-card" aria-labelledby="activitiesHeading">
+          <div class="section-header">
+            <div>
+              <h2 id="activitiesHeading" class="section-title">Smart Suggestions</h2>
+              <p class="section-subtitle">Tailored to current live conditions</p>
+            </div>
+          </div>
+          <div class="activities-list" id="activitiesList"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer glass-panel">
+      <div class="footer-left">
+        <strong>SkyCast</strong> · Your Weather, Beautifully Forecasted
+        <span class="footer-sep">•</span>
+        <span>Live data via <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></span>
+      </div>
+      <div class="footer-right">
+        <span id="backgroundMoodLabel" class="mood-pill">Scene: Loading…</span>
+        <span class="footer-note">No fabricated data · All readings fetched live</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Day Detail Modal -->
+  <div id="dayModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle" hidden>
+    <div class="modal-card glass-panel-strong">
+      <div class="modal-header">
+        <div>
+          <p class="modal-eyebrow" id="dayModalSubtitle">Detailed Daily Forecast</p>
+          <h3 id="dayModalTitle" class="modal-title">—</h3>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-modal="dayModal" aria-label="Close day details">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div id="dayModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- City Comparison Modal -->
+  <div id="compareModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle" hidden>
+    <div class="modal-card modal-card-wide glass-panel-strong">
+      <div class="modal-header">
+        <div>
+          <p class="modal-eyebrow">Side-by-Side Live Comparison</p>
+          <h3 id="compareModalTitle" class="modal-title">Compare Cities</h3>
+        </div>
+        <button type="button" class="icon-btn modal-close" data-close-modal="compareModal" aria-label="Close city comparison">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="compare-toolbar">
+        <div class="compare-search-wrap">
+          <input type="text" id="compareSearchInput" class="compare-input" placeholder="Add a city to compare (e.g. Tokyo, Paris)..." autocomplete="off" />
+          <div id="compareSuggestions" class="compare-suggestions glass-panel-strong" hidden></div>
+        </div>
+        <button type="button" id="addCurrentToCompareBtn" class="pill-btn pill-btn-primary">+ Add Current City</button>
+      </div>
+      <div id="compareHighlights" class="compare-highlights"></div>
+      <div id="compareGrid" class="compare-grid"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ES6 Modular JavaScript Entry -->
+  <script type="module" src="js/app.js?v=2"></script>
+</body>
+</html>
